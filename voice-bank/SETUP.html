@@ -1,0 +1,478 @@
+<title>Voice Bank — Setup &amp; Run Guide</title>
+<style>
+  :root {
+    --bg: #f6f8f7;
+    --surface: #ffffff;
+    --ink: #17211b;
+    --muted: #5b6a62;
+    --accent: #1e8a55;
+    --accent-ink: #ffffff;
+    --line: #dce4df;
+    --term-bg: #10151a;
+    --term-ink: #d7e2dc;
+    --term-label: #7fd4a4;
+    --term-cmt: #6b7a85;
+    --ok: #1e8a55;
+    --note-bg: #eef5f0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115;
+      --surface: #161b21;
+      --ink: #e7ecef;
+      --muted: #96a2a9;
+      --accent: #6ee7a0;
+      --accent-ink: #0f1115;
+      --line: #242b33;
+      --term-bg: #0a0d10;
+      --term-ink: #cfdad4;
+      --term-label: #6ee7a0;
+      --term-cmt: #5e6d77;
+      --ok: #6ee7a0;
+      --note-bg: #182019;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1115; --surface: #161b21; --ink: #e7ecef; --muted: #96a2a9;
+    --accent: #6ee7a0; --accent-ink: #0f1115; --line: #242b33;
+    --term-bg: #0a0d10; --term-ink: #cfdad4; --term-label: #6ee7a0;
+    --term-cmt: #5e6d77; --ok: #6ee7a0; --note-bg: #182019;
+  }
+  :root[data-theme="light"] {
+    --bg: #f6f8f7; --surface: #ffffff; --ink: #17211b; --muted: #5b6a62;
+    --accent: #1e8a55; --accent-ink: #ffffff; --line: #dce4df;
+    --term-bg: #10151a; --term-ink: #d7e2dc; --term-label: #7fd4a4;
+    --term-cmt: #6b7a85; --ok: #1e8a55; --note-bg: #eef5f0;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+    margin: 0;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 48px 20px 80px; }
+
+  header { margin-bottom: 40px; }
+  .eyebrow {
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin: 0 0 10px;
+  }
+  h1 {
+    font-size: clamp(28px, 5vw, 38px);
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin: 0 0 12px;
+    text-wrap: balance;
+  }
+  .lede { color: var(--muted); font-size: 17px; margin: 0 0 20px; max-width: 60ch; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 4px 12px;
+  }
+  .chip strong { color: var(--ink); font-weight: 700; }
+
+  h2 {
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0 0 6px;
+    text-wrap: balance;
+  }
+  section > p { color: var(--muted); margin: 0 0 16px; max-width: 62ch; }
+
+  /* prerequisites */
+  .prereq {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin: 0 0 44px;
+    overflow: hidden;
+  }
+  .prereq-row {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 16px;
+    padding: 13px 18px;
+    border-top: 1px solid var(--line);
+    font-size: 14.5px;
+  }
+  .prereq-row:first-child { border-top: 0; }
+  .prereq-row dt { color: var(--ink); font-weight: 650; margin: 0; }
+  .prereq-row dd { color: var(--muted); margin: 0; }
+  @media (max-width: 480px) { .prereq-row { grid-template-columns: 1fr; gap: 2px; } }
+
+  /* numbered step rail — setup is a real sequence */
+  .steps { counter-reset: step; display: flex; flex-direction: column; gap: 40px; margin-bottom: 56px; }
+  .step { counter-increment: step; display: grid; grid-template-columns: 44px 1fr; gap: 16px; }
+  .step::before {
+    content: counter(step);
+    background: var(--accent);
+    border-radius: 10px;
+    color: var(--accent-ink);
+    font-size: 17px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    height: 34px;
+    width: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+  }
+  .step-body { min-width: 0; }
+  .step-body p { color: var(--muted); font-size: 15px; margin: 0 0 14px; max-width: 60ch; }
+  .step-body p code, .prereq code, .note code, li code {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    font-family: "Cascadia Code", Consolas, "SF Mono", monospace;
+    font-size: 0.88em;
+    padding: 1px 6px;
+  }
+
+  /* terminal blocks */
+  .term {
+    background: var(--term-bg);
+    border-radius: 10px;
+    margin: 0 0 14px;
+    overflow: hidden;
+  }
+  .term-head {
+    color: var(--term-label);
+    font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 8px 16px 0;
+    opacity: 0.9;
+  }
+  .term pre {
+    color: var(--term-ink);
+    font-family: "Cascadia Code", Consolas, "SF Mono", monospace;
+    font-size: 13.5px;
+    line-height: 1.7;
+    margin: 0;
+    overflow-x: auto;
+    padding: 8px 16px 14px;
+  }
+  .term .c { color: var(--term-cmt); }
+  .term .ok { color: var(--term-label); font-weight: 600; }
+
+  .checkpoint {
+    color: var(--ok);
+    font-size: 13.5px;
+    font-weight: 650;
+    margin: 0 0 4px;
+  }
+  .checkpoint::before { content: "✓ "; }
+
+  .note {
+    background: var(--note-bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 14px;
+    padding: 12px 16px;
+    margin: 0 0 14px;
+    max-width: none;
+  }
+  .note strong { font-weight: 700; }
+
+  /* ask list */
+  .ask { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 44px; padding: 0; list-style: none; }
+  .ask li {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 14px;
+    padding: 6px 14px;
+  }
+  .ask li::before { content: "“"; color: var(--accent); font-weight: 700; }
+  .ask li::after { content: "”"; color: var(--accent); font-weight: 700; }
+
+  /* troubleshooting */
+  .trouble { border-top: 1px solid var(--line); margin: 0 0 44px; }
+  .trouble details { border-bottom: 1px solid var(--line); }
+  .trouble summary {
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 650;
+    padding: 13px 4px;
+  }
+  .trouble summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  .trouble details p { color: var(--muted); font-size: 14.5px; margin: 0 0 14px; padding: 0 4px; max-width: 62ch; }
+
+  footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; padding-top: 18px; }
+  footer code { font-family: "Cascadia Code", Consolas, monospace; font-size: 12.5px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Setup &amp; Run Guide</p>
+    <h1>Voice Bank — offline voice banking assistant</h1>
+    <p class="lede">
+      Talk to your bank data with no internet at all: on-device speech-to-text transcribes
+      live on screen, your chosen engine answers — the instant rules engine or a local
+      <strong>Gemma 3n</strong> LLM — and text-to-speech reads the reply aloud,
+      highlighting each word as it speaks. Pick the engine from the ⚙️ icon in the app.
+    </p>
+    <div class="chips">
+      <span class="chip"><strong>Expo SDK 57</strong> · React Native</span>
+      <span class="chip"><strong>Android + iOS</strong> one codebase</span>
+      <span class="chip"><strong>Gemma 3n</strong> · qwen3 · gemma3 via Ollama</span>
+      <span class="chip"><strong>SSE</strong> streaming API</span>
+      <span class="chip"><strong>53 tests</strong> passing</span>
+    </div>
+  </header>
+
+  <section>
+    <h2>Prerequisites</h2>
+    <p>Everything below is checked once; steps 1–5 assume these are in place.</p>
+    <dl class="prereq">
+      <div class="prereq-row"><dt>Node.js 18+</dt><dd>Verify with <code>node --version</code> (this project was built and tested on Node 24).</dd></div>
+      <div class="prereq-row"><dt>Android</dt><dd>Android Studio with an emulator, or a USB device with Developer Options → USB debugging enabled.</dd></div>
+      <div class="prereq-row"><dt>iOS</dt><dd>A Mac with Xcode — or no Mac at all, using a cloud build: <code>npx eas build -p ios --profile development</code>.</dd></div>
+      <div class="prereq-row"><dt>Ollama (for LLM mode)</dt><dd>From <code>ollama.com</code> — runs Gemma 3n locally on your PC. Only needed for the LLM engines (step 6); the Instant engine needs nothing.</dd></div>
+      <div class="prereq-row"><dt>Maestro (optional)</dt><dd>Only needed for the UI end-to-end flow in step 5.</dd></div>
+    </dl>
+  </section>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-body">
+        <h2>Install dependencies</h2>
+        <p>The project has two packages: the mobile app and the mock SSE server. Install both.</p>
+        <div class="term">
+          <div class="term-head">C:\Users\balas\AIOnDevice\voice-bank</div>
+          <pre>cd mobile
+npm install
+
+cd ..\server
+npm install</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-body">
+        <h2>Run the test suites</h2>
+        <p>Confirm everything is healthy before touching a device. Both suites and the typecheck should be green.</p>
+        <div class="term">
+          <div class="term-head">voice-bank\server</div>
+          <pre>npm test
+<span class="c"># Tests:</span> <span class="ok">23 passed, 23 total</span></pre>
+        </div>
+        <div class="term">
+          <div class="term-head">voice-bank\mobile</div>
+          <pre>npm test
+<span class="c"># Tests:</span> <span class="ok">20 passed, 20 total</span>
+npm run typecheck</pre>
+        </div>
+        <p class="checkpoint">Checkpoint: 43 tests passing, typecheck silent.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-body">
+        <h2>Run the app on a device</h2>
+        <p>
+          The speech and SQLite modules are native code, so the app needs a
+          <strong>development build</strong> — it will not run inside the Expo Go app.
+          The command below builds and installs one automatically.
+        </p>
+        <div class="term">
+          <div class="term-head">voice-bank\mobile</div>
+          <pre>npx expo run:android   <span class="c"># emulator or USB device</span>
+npx expo run:ios       <span class="c"># requires a Mac with Xcode</span></pre>
+        </div>
+        <p>
+          First build takes several minutes (Gradle downloads). When the app opens,
+          grant the microphone permission, tap the mic button, and ask:
+          <em>“What’s my checking balance?”</em>
+        </p>
+        <p class="checkpoint">Checkpoint: your words appear live in the “Listening…” bar, and the reply is spoken with a green word-by-word highlight.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-body">
+        <h2>Enable offline speech recognition</h2>
+        <p>The app forces on-device recognition; the device just needs the language pack.</p>
+        <div class="note">
+          <strong>Android:</strong> Settings → Google → Voice → Offline speech recognition → download <strong>English</strong>.<br>
+          <strong>iOS:</strong> on-device dictation is built in (iPhone Xs or newer) — nothing to install.
+        </div>
+        <p>
+          Text-to-speech uses the OS voice engine and works offline out of the box.
+          To prove the whole loop: enable airplane mode and ask about your balance —
+          everything still works, because the data lives in on-device SQLite.
+        </p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-body">
+        <h2>Run the SSE API server (needed for LLM engines)</h2>
+        <p>
+          The Instant engine is fully self-contained on the device. The LLM engines and the
+          client–server test path both go through the SSE server — the same wire contract a
+          production backend would use.
+        </p>
+        <div class="term">
+          <div class="term-head">voice-bank\server</div>
+          <pre>npm start
+<span class="c"># Voice Bank mock API listening on http://localhost:4000</span></pre>
+        </div>
+        <p>
+          Then in <code>mobile/src/config.ts</code> set <code>API_MODE = "remote"</code>.
+          The Android emulator reaches your machine as <code>10.0.2.2:4000</code> — already configured.
+          You can watch a raw stream in the browser:
+          <code>http://localhost:4000/api/chat/stream?q=what+is+my+balance</code>
+        </p>
+        <p>With the app installed on a device or emulator, the UI end-to-end flow runs with:</p>
+        <div class="term">
+          <div class="term-head">voice-bank\mobile</div>
+          <pre>maestro test maestro\chat-flow.yaml</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-body">
+        <h2>Turn on the LLM engines (Gemma 3n)</h2>
+        <p>
+          Beyond the instant rules engine, the assistant can reason with a local LLM.
+          Install Ollama, pull the models, and start the API server — the app's
+          settings list updates automatically from whatever Ollama has.
+        </p>
+        <div class="term">
+          <div class="term-head">any terminal</div>
+          <pre>ollama pull gemma3n:e2b   <span class="c"># Gemma 3n, fast — recommended</span>
+ollama pull gemma3n:e4b   <span class="c"># Gemma 3n, larger (= HF gemma-3n-E4B-it)</span>
+ollama pull gemma3:latest <span class="c"># optional extras</span>
+ollama pull qwen3:latest</pre>
+        </div>
+        <p>
+          With the server from step 5 running, open the app, tap <strong>⚙️ → Assistant
+          engine</strong>, pick <strong>gemma3n:e2b</strong>, and Save. The header switches to
+          “offline LLM • gemma3n:e2b”. Every reply streams token-by-token over SSE and is
+          still spoken aloud by on-device TTS.
+        </p>
+        <p class="checkpoint">Checkpoint: ask “do I have enough in checking to pay off my credit card?” — a reasoning answer the rules engine can't phrase.</p>
+        <div class="note">
+          <strong>How the engines divide the work:</strong> STT and TTS always stay on-device —
+          text LLMs cannot hear or speak. The LLM only reasons over a SQLite data snapshot
+          injected into its prompt, so it quotes real figures. <strong>Transfers always execute
+          through the deterministic rules engine</strong>, even in LLM mode — money movement
+          never depends on LLM output. If Ollama is unreachable, replies fall back to the
+          rules engine automatically.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <h2>Gemma 3n and mobile</h2>
+    <p>
+      Gemma 3n is Google's mobile-first model — designed for phones, tablets and laptops,
+      optimized for low memory (the E2B variant runs in a ~2&nbsp;GB effective footprint,
+      E4B in ~3&nbsp;GB), with audio and image understanding in its full form and NPU
+      acceleration on supported hardware. That makes it the right model family for an
+      offline voice assistant. Two ways to run it with this app:
+    </p>
+    <dl class="prereq">
+      <div class="prereq-row">
+        <dt>Today: LAN setup</dt>
+        <dd>Gemma 3n runs in Ollama on your PC; the phone streams from it over your local
+        Wi-Fi (no internet involved). This is what steps 5–6 configure, and it works now —
+        point <code>SERVER_URL</code> at your PC's LAN IP for a physical phone.</dd>
+      </div>
+      <div class="prereq-row">
+        <dt>Built in: on the phone itself</dt>
+        <dd>True on-device Gemma 3n — no PC at all — is integrated via <code>llama.rn</code>
+        (llama.cpp inside the app). In <strong>⚙️ → Gemma 3n (on-device)</strong>, tap
+        <em>Download model (3.0&nbsp;GB)</em> once (Wi-Fi recommended); after that the phone
+        answers with zero network, even in airplane mode. Uses Metal GPU on iPhone and CPU
+        on Android. Needs a device with roughly 6&nbsp;GB+ RAM. The build config (iOS
+        increased-memory entitlements, Android ProGuard rules) ships in
+        <code>app.json</code>, so <code>npx expo run:android</code> / <code>run:ios</code>
+        just work when the project is copied.</dd>
+      </div>
+      <div class="prereq-row">
+        <dt>Model quality note</dt>
+        <dd>Small models quote stored figures reliably but can slip on derived math
+        (summing accounts) or attribution. The Instant engine stays exact — which is why
+        transfers are pinned to it.</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Things to ask it</h2>
+    <p>The engine understands balances, transactions, spending, transfers, and credit-card due dates.</p>
+    <ul class="ask">
+      <li>What’s my checking balance?</li>
+      <li>How much do I have in savings?</li>
+      <li>What do I owe on my credit card?</li>
+      <li>Show me my recent transactions</li>
+      <li>How much did I spend this month?</li>
+      <li>Transfer 100 dollars to savings</li>
+      <li>When is my payment due?</li>
+      <li>Do I have enough in checking to pay off my credit card? (LLM)</li>
+      <li>Which account earned interest recently? (LLM)</li>
+      <li>Should I be worried about my credit card bill? (LLM)</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Troubleshooting</h2>
+    <div class="trouble">
+      <details>
+        <summary>The app crashes or speech doesn’t work in Expo Go</summary>
+        <p>Expected — Expo Go can’t load the native speech-recognition and SQLite modules. Always use <code>npx expo run:android</code> / <code>run:ios</code>, which produce a development build.</p>
+      </details>
+      <details>
+        <summary>Mic button does nothing, or no live transcript appears</summary>
+        <p>Check the microphone permission in system settings, and confirm the offline English pack is installed (step 4). On the Android emulator, also enable “Virtual microphone uses host audio input” in the emulator’s mic settings.</p>
+      </details>
+      <details>
+        <summary>Remote mode says “Connection failed”</summary>
+        <p>Make sure the server is running (<code>npm start</code> in <code>server/</code>) and that you’re using <code>10.0.2.2</code> from the Android emulator, not <code>localhost</code>. A physical phone must be on the same Wi-Fi, with <code>SERVER_URL</code> pointed at your computer’s LAN IP.</p>
+      </details>
+      <details>
+        <summary>Port 4000 is already in use</summary>
+        <p>Start the server on another port with <code>set PORT=4001 &amp;&amp; npm start</code> (or <code>$env:PORT=4001; npm start</code> in PowerShell) and update <code>SERVER_URL</code> in <code>mobile/src/config.ts</code>.</p>
+      </details>
+      <details>
+        <summary>A pulled model doesn’t appear in the ⚙️ engine list</summary>
+        <p>The list comes from <code>GET /api/models</code> on the API server, which proxies Ollama. Confirm <code>ollama list</code> shows the model, the server from step 5 is running, and the server URL in settings is correct — then reopen the settings sheet to refetch.</p>
+      </details>
+      <details>
+        <summary>LLM replies take 30–60+ seconds</summary>
+        <p>Ollama is likely running on CPU. gemma3n:e2b is the fastest choice (~5–15&nbsp;s); qwen3 is the slowest. If you have an NVIDIA GPU, update the driver and Ollama (<code>winget upgrade Ollama.Ollama</code>) — this machine currently falls back to CPU because of a CUDA error, and the server retries with <code>num_gpu: 0</code> automatically.</p>
+      </details>
+      <details>
+        <summary>Fresh database wanted after testing transfers</summary>
+        <p>Offline mode: uninstall and reinstall the app (SQLite is re-seeded on first launch). Server mode: delete <code>server/bank.db</code> and restart.</p>
+      </details>
+    </div>
+  </section>
+
+  <footer>
+    Project root: <code>C:\Users\balas\AIOnDevice\voice-bank</code> · Full reference in <code>README.md</code> ·
+    Lift-and-shift: point <code>API_MODE</code> / <code>SERVER_URL</code> in <code>mobile/src/config.ts</code> at a real backend that speaks the same four SSE events.
+  </footer>
+</div>

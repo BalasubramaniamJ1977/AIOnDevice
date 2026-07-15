@@ -1,0 +1,128 @@
+import { BankStore, EngineResult, Intent } from "./types";
+
+// TypeScript mirror of server/src/intents.js — same keyword rules, same
+// replies, so switching between offline mode and the SSE server is
+// invisible to the user. Keep both in sync.
+
+const fmt = (n: number, currency = "USD") =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency }).format(n);
+
+export function detectAccount(text: string): "checking" | "savings" | "credit" | null {
+  if (/\b(saving|savings)\b/i.test(text)) return "savings";
+  if (/\b(credit|card)\b/i.test(text)) return "credit";
+  if (/\bchecking\b/i.test(text)) return "checking";
+  return null;
+}
+
+export function detectIntent(text: string): Intent {
+  const t = text.toLowerCase();
+  if (/\b(balance|owe|how much (money|do i have)|funds)\b/.test(t)) return "balance";
+  if (/\b(transactions?|recent (activity|purchases)|statement|history)\b/.test(t)) return "transactions";
+  if (/\b(spend|spent|spending)\b/.test(t)) return "spending";
+  if (/\btransfer|move (money|funds)|send\b/.test(t)) return "transfer";
+  if (/\b(due|payment due|minimum|bill)\b/.test(t)) return "creditDue";
+  if (/\b(accounts?|portfolio|overview|summary)\b/.test(t)) return "accounts";
+  if (/\b(hi|hello|hey|help|what can you do)\b/.test(t)) return "help";
+  return "unknown";
+}
+
+export function handleMessage(store: BankStore, text: string): EngineResult {
+  const intent = detectIntent(text);
+  const accountType = detectAccount(text);
+  const accounts = store.getAccounts();
+  const byType = (type: string) => accounts.find((a) => a.type === type);
+
+  switch (intent) {
+    case "balance": {
+      const acc = accountType ? byType(accountType) : byType("checking");
+      if (!acc) return { intent, reply: "I couldn't find that account.", data: null };
+      const reply =
+        acc.type === "credit"
+          ? `Your ${acc.name} has a balance of ${fmt(Math.abs(acc.balance))} owed, with ${fmt((acc.creditLimit ?? 0) + acc.balance)} of credit available.`
+          : `Your ${acc.name} balance is ${fmt(acc.balance)}.`;
+      return { intent, reply, data: { account: acc } };
+    }
+
+    case "accounts": {
+      const lines = accounts.map((a) => `${a.name}: ${fmt(a.balance)}`);
+      return {
+        intent,
+        reply: `You have ${accounts.length} accounts. ${lines.join(". ")}.`,
+        data: { accounts },
+      };
+    }
+
+    case "transactions": {
+      const acc = (accountType ? byType(accountType) : byType("checking"))!;
+      const txs = store.getTransactions(acc.id, 5);
+      const lines = txs.map((t) => `${t.date}: ${t.description}, ${fmt(t.amount)}`);
+      return {
+        intent,
+        reply: `Here are the last ${txs.length} transactions on your ${acc.name}. ${lines.join(". ")}.`,
+        data: { account: acc, transactions: txs },
+      };
+    }
+
+    case "spending": {
+      const acc = (accountType ? byType(accountType) : byType("checking"))!;
+      const rows = store.getSpendingByCategory(acc.id);
+      const total = rows.reduce((s, r) => s + r.total, 0);
+      const top = rows[0];
+      return {
+        intent,
+        reply: `You've spent ${fmt(Math.abs(total))} on your ${acc.name} this month. Your biggest category is ${top.category} at ${fmt(Math.abs(top.total))}.`,
+        data: { account: acc, byCategory: rows },
+      };
+    }
+
+    case "transfer": {
+      const m = text.match(/(\d+(?:\.\d{1,2})?)/);
+      const amount = m ? parseFloat(m[1]) : null;
+      if (!amount) {
+        return { intent, reply: "How much would you like to transfer? For example, say: transfer 100 dollars from checking to savings.", data: null };
+      }
+      const from = byType("checking")!;
+      const to = byType("savings")!;
+      if (from.balance < amount) {
+        return { intent, reply: `Insufficient funds. Your ${from.name} only has ${fmt(from.balance)}.`, data: null };
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      store.transaction(() => {
+        store.updateBalance(from.id, -amount);
+        store.updateBalance(to.id, amount);
+        store.insertTransaction({ accountId: from.id, date: today, description: "Transfer to Savings", category: "transfer", amount: -amount });
+        store.insertTransaction({ accountId: to.id, date: today, description: "Transfer from Checking", category: "transfer", amount });
+      });
+      const newFrom = store.getAccount(from.id)!;
+      const newTo = store.getAccount(to.id)!;
+      return {
+        intent,
+        reply: `Done. I transferred ${fmt(amount)} from checking to savings. Checking is now ${fmt(newFrom.balance)} and savings is ${fmt(newTo.balance)}.`,
+        data: { from: newFrom, to: newTo, amount },
+      };
+    }
+
+    case "creditDue": {
+      const acc = byType("credit")!;
+      return {
+        intent,
+        reply: `Your ${acc.name} payment of at least ${fmt(acc.minimumDue ?? 0)} is due on ${acc.paymentDueDate}. The full balance is ${fmt(Math.abs(acc.balance))}.`,
+        data: { account: acc },
+      };
+    }
+
+    case "help":
+      return {
+        intent,
+        reply: "Hi! I can check balances, list recent transactions, summarize spending, transfer between accounts, and tell you when your credit card payment is due. Try asking: what's my savings balance?",
+        data: null,
+      };
+
+    default:
+      return {
+        intent: "unknown",
+        reply: "Sorry, I didn't understand that. Try asking about your balance, recent transactions, spending, or transfers.",
+        data: null,
+      };
+  }
+}

@@ -1,0 +1,45 @@
+# Maestro UI E2E flow. Run on a device/emulator with the app installed:
+#   maestro test maestro/chat-flow.yaml
+appId: com.voicebank.app
+---
+- launchApp
+- assertVisible: "Voice Bank"
+- assertVisible: "offline • on-device"
+
+# Typed query answered from on-device SQLite
+- tapOn:
+    id: "chat-input"
+- inputText: "what is my checking balance"
+- tapOn:
+    id: "send-button"
+- extendedWaitUntil:
+    visible: "Your Everyday Checking balance is $2,543.75."
+    timeout: 10000
+
+# Transfer mutates the database
+- tapOn:
+    id: "chat-input"
+- inputText: "transfer 100 to savings"
+- tapOn:
+    id: "send-button"
+- extendedWaitUntil:
+    visible: "Checking is now $2,443.75"
+    timeout: 10000
+
+# Mic button toggles the live transcription bar (STT itself needs a voice,
+# so this only verifies the listening UI appears)
+- tapOn:
+    id: "mic-button"
+- assertVisible:
+    id: "live-transcript"
+- tapOn:
+    id: "mic-button"
+
+# Settings: engine picker opens and offers the deterministic engine
+- tapOn:
+    id: "settings-button"
+- assertVisible: "Assistant engine"
+- assertVisible:
+    id: "engine-rules"
+- tapOn:
+    id: "settings-close"
