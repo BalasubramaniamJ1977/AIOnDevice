@@ -9,11 +9,16 @@ describe("intent detection (mirrors server)", () => {
     ["how much do I have in savings", "balance"],
     ["what do I owe on my credit card", "balance"],
     ["show me my recent transactions", "transactions"],
+    ["display last five", "transactions"],
+    ["display my last 5 transactions", "transactions"],
     ["how much did I spend this month", "spending"],
     ["transfer 100 dollars to savings", "transfer"],
     ["when is my credit card payment due", "creditDue"],
     ["give me an overview of my accounts", "accounts"],
     ["hello", "help"],
+    ["thank you", "help"],
+    ["thanks", "help"],
+    ["goodbye", "help"],
     ["sing me a song", "unknown"],
   ])('classifies "%s" as %s', (text, expected) => {
     expect(detectIntent(text)).toBe(expected);
@@ -101,7 +106,7 @@ describe("local stream (SSE-shaped event contract)", () => {
       events.push(ev);
       if (events.length === 2) cancel();
     }, 5);
-    await new Promise((r) => setTimeout(r, 200));
+    await new Promise<void>((r) => setTimeout(r, 200));
     expect(events.find((e) => e.event === "done")).toBeUndefined();
   });
 });

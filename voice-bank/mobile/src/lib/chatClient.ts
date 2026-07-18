@@ -24,7 +24,7 @@ export function streamLocal(
       for (const word of result.reply.split(" ")) {
         if (cancelled) return;
         onEvent({ event: "token", data: { text: word + " " } });
-        if (tokenDelayMs > 0) await new Promise((r) => setTimeout(r, tokenDelayMs));
+        if (tokenDelayMs > 0) await new Promise<void>((r) => setTimeout(r, tokenDelayMs));
       }
       if (cancelled) return;
       if (result.data) onEvent({ event: "data", data: result.data });

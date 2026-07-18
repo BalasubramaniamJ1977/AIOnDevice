@@ -1,0 +1,38 @@
+{
+  "comment": "Model manifest shared by the app (src/lib/models.ts) and scripts/fetch-models.mjs. Models with bundled=true are downloaded at build time by `npm run fetch-models` and shipped inside the app binary (android assets / iOS bundle) so the app works offline out of the box. Models with bundled=false stay optional in-app downloads.",
+  "models": [
+    {
+      "id": "gemma3-1b",
+      "name": "Gemma 3 1B (bundled)",
+      "file": "gemma-3-1b-it-Q4_K_M.gguf",
+      "url": "https://huggingface.co/unsloth/gemma-3-1b-it-GGUF/resolve/main/gemma-3-1b-it-Q4_K_M.gguf",
+      "sizeLabel": "0.8 GB",
+      "bundled": true
+    },
+    {
+      "id": "qwen3-1.7b",
+      "name": "Qwen 3 1.7B",
+      "file": "Qwen3-1.7B-Q4_K_M.gguf",
+      "url": "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf",
+      "sizeLabel": "1.1 GB",
+      "bundled": false,
+      "family": "qwen"
+    },
+    {
+      "id": "gemma3n-e2b",
+      "name": "Gemma 3n E2B",
+      "file": "gemma-3n-E2B-it-Q4_K_M.gguf",
+      "url": "https://huggingface.co/unsloth/gemma-3n-E2B-it-GGUF/resolve/main/gemma-3n-E2B-it-Q4_K_M.gguf",
+      "sizeLabel": "3.0 GB",
+      "bundled": false
+    },
+    {
+      "id": "gemma3n-e4b",
+      "name": "Gemma 3n E4B (largest)",
+      "file": "gemma-3n-E4B-it-Q4_K_M.gguf",
+      "url": "https://huggingface.co/unsloth/gemma-3n-E4B-it-GGUF/resolve/main/gemma-3n-E4B-it-Q4_K_M.gguf",
+      "sizeLabel": "4.2 GB",
+      "bundled": false
+    }
+  ]
+}

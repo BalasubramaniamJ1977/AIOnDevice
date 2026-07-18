@@ -1,0 +1,328 @@
+Given your previous discussions, your requirements are roughly:
+
+* ✅ 100% offline
+* ✅ Runs inside your own Android/iOS application
+* ✅ No cloud APIs
+* ✅ Low latency (voice conversation)
+* ✅ Can connect to MCP servers when network is available
+* ✅ Production quality
+* ✅ Privacy-first
+
+I would not build this as one "voice model". Instead, build it as four independent components.
+
+## Recommended Architecture
+
+```
+                 Microphone
+                      │
+          Voice Activity Detection (VAD)
+                      │
+          Wake Word (optional)
+                      │
+             Speech-to-Text (ASR)
+                      │
+                Local LLM
+                      │
+          Tool Calling / MCP Client
+                      │
+          Text Response
+                      │
+             Text-to-Speech
+                      │
+                  Speaker
+```
+
+Each component can be upgraded independently.
+
+---
+
+# 1. Speech Recognition (ASR)
+
+This is the most important component.
+
+| Model             | Recommendation     | Mobile          |
+| ----------------- | ------------------ | --------------- |
+| Whisper.cpp       | ⭐⭐⭐⭐⭐ Best overall | Excellent       |
+| Sherpa-ONNX       | ⭐⭐⭐⭐⭐ Fastest      | Excellent       |
+| Whisper Tiny/Base | ⭐⭐⭐⭐               | Small phones    |
+| Whisper Small     | ⭐⭐⭐⭐⭐              | High-end phones |
+
+For production mobile apps today, **whisper.cpp** and **Sherpa-ONNX** are among the strongest choices for fully offline speech recognition, with optimized on-device inference. ([GitHub][1])
+
+I recommend:
+
+* Mid-range phone → Whisper Base
+* Flagship → Whisper Small
+
+---
+
+# 2. Voice Activity Detection
+
+Never run ASR continuously.
+
+Use:
+
+* Silero VAD
+* WebRTC VAD
+
+These consume very little CPU.
+
+Flow:
+
+```
+Audio
+
+↓
+
+VAD
+
+↓
+
+Only send speech to Whisper
+```
+
+Battery life improves dramatically.
+
+---
+
+# 3. Wake Word
+
+Optional.
+
+Examples:
+
+```
+Hey Bank
+
+Hello Assistant
+
+Hi Payment
+
+```
+
+Good engines:
+
+* OpenWakeWord
+* Porcupine (commercial)
+
+---
+
+# 4. Local LLM
+
+This depends on the device.
+
+### Small phones
+
+* Gemma 3 1B
+* Qwen 2.5 1.5B
+
+### Better phones
+
+* Gemma 3 4B
+* Qwen 3 4B
+* Llama 3.2 3B
+
+Use GGUF models with llama.cpp or mobile ports based on it for efficient on-device inference. ([Google Play][2])
+
+---
+
+# 5. Text-to-Speech
+
+My recommendations:
+
+| Model                  | Quality | Speed |
+| ---------------------- | ------- | ----- |
+| Piper                  | ⭐⭐⭐⭐⭐   | ⭐⭐⭐⭐⭐ |
+| Kokoro                 | ⭐⭐⭐⭐⭐   | ⭐⭐⭐⭐  |
+| Android/iOS Native TTS | ⭐⭐⭐     | ⭐⭐⭐⭐⭐ |
+
+Recent mobile benchmarks show **Piper** provides an excellent speed/quality balance for offline TTS, while **Kokoro** offers more natural voices at somewhat higher resource cost. ([VoicePing][3])
+
+---
+
+# Complete Stack
+
+```
+Microphone
+
+↓
+
+Silero VAD
+
+↓
+
+Whisper.cpp
+
+↓
+
+Gemma 3 4B
+
+↓
+
+Tool Calling
+
+↓
+
+MCP
+
+↓
+
+Piper TTS
+
+↓
+
+Speaker
+```
+
+Everything can run offline.
+
+---
+
+# How MCP Fits
+
+```
+User
+
+↓
+
+Speech
+
+↓
+
+Whisper
+
+↓
+
+Gemma
+
+↓
+
+Need GitHub?
+
+↓
+
+MCP GitHub
+
+↓
+
+Need Jira?
+
+↓
+
+MCP Jira
+
+↓
+
+Need Confluence?
+
+↓
+
+MCP Confluence
+
+↓
+
+Gemma
+
+↓
+
+Piper
+
+↓
+
+Voice
+```
+
+When offline:
+
+```
+Speech
+
+↓
+
+Gemma
+
+↓
+
+Local knowledge
+
+↓
+
+Voice
+```
+
+When online:
+
+```
+Speech
+
+↓
+
+Gemma
+
+↓
+
+MCP servers
+
+↓
+
+Voice
+```
+
+---
+
+# Mobile Architecture
+
+```
+Android/iOS
+
+├── Audio Capture
+├── VAD
+├── Whisper
+├── Local LLM
+├── Conversation Memory
+├── MCP Client
+├── TTS
+└── UI
+```
+
+Only the MCP traffic leaves the device when enabled.
+
+---
+
+# Performance Targets
+
+Modern flagship devices can comfortably support:
+
+* VAD: <5 ms
+* Whisper Small: ~300–700 ms
+* 3–4B LLM: 500–1500 ms (depending on chipset and quantization)
+* Piper TTS: 100–300 ms
+
+Total conversational latency is typically around **1–2 seconds**, which feels responsive for many assistant use cases. Performance depends on the phone's CPU, GPU, and NPU. ([local-llm.net][4])
+
+---
+
+# If You Need Banking-Grade Voice Assistant
+
+Since your goal is an enterprise/mobile banking assistant with MCP integration, I would recommend this stack:
+
+| Component        | Recommendation                                                                                            |
+| ---------------- | --------------------------------------------------------------------------------------------------------- |
+| Audio Capture    | Oboe (Android) / AVAudioEngine (iOS)                                                                      |
+| Voice Detection  | Silero VAD                                                                                                |
+| Wake Word        | OpenWakeWord                                                                                              |
+| Speech-to-Text   | Whisper.cpp (Small)                                                                                       |
+| LLM              | Gemma 3 4B GGUF or Qwen 3 4B GGUF                                                                         |
+| Runtime          | llama.cpp                                                                                                 |
+| TTS              | Piper                                                                                                     |
+| Tool Calling     | MCP Client                                                                                                |
+| Enterprise Tools | GitHub, Jira, Confluence, ADO, ServiceNow via MCP                                                         |
+| Memory           | SQLite + vector store (e.g., Qdrant or SQLite-based embeddings)                                           |
+| Transport        | WebSocket for interactive sessions, SSE for streaming responses, push notifications for background alerts |
+
+This architecture is modular, fully offline for core voice interaction, privacy-preserving, and scales well from offline operation to enterprise tool integration when connectivity is available.
+
+[1]: https://github.com/ggerganov/whisper.cpp/blob/master/README.md?utm_source=chatgpt.com "whisper.cpp/README.md at master · ggml-org/whisper.cpp · GitHub"
+[2]: https://play.google.com/store/apps/details?id=com.pocketnode.app&utm_source=chatgpt.com "PocketNode: Local AI LLM Chat - Apps on Google Play"
+[3]: https://voiceping.net/en/blog/research-offline-tts-eval/?utm_source=chatgpt.com "Offline TTS Eval Research | VoicePing"
+[4]: https://www.local-llm.net/guides/local-voice-assistant/?utm_source=chatgpt.com "Building a Local Voice Assistant: Whisper + LLM + TTS | local-llm.net"

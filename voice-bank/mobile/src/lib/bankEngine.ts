@@ -17,12 +17,12 @@ export function detectAccount(text: string): "checking" | "savings" | "credit" |
 export function detectIntent(text: string): Intent {
   const t = text.toLowerCase();
   if (/\b(balance|owe|how much (money|do i have)|funds)\b/.test(t)) return "balance";
-  if (/\b(transactions?|recent (activity|purchases)|statement|history)\b/.test(t)) return "transactions";
+  if (/\b(transactions?|recent (activity|purchases)|statement|history|last (five|ten|\d+))\b/.test(t)) return "transactions";
   if (/\b(spend|spent|spending)\b/.test(t)) return "spending";
   if (/\btransfer|move (money|funds)|send\b/.test(t)) return "transfer";
   if (/\b(due|payment due|minimum|bill)\b/.test(t)) return "creditDue";
   if (/\b(accounts?|portfolio|overview|summary)\b/.test(t)) return "accounts";
-  if (/\b(hi|hello|hey|help|what can you do)\b/.test(t)) return "help";
+  if (/\b(hi|hello|hey|help|what can you do|thanks?|thank you|bye|goodbye|good (morning|afternoon|evening|night)|how are you)\b/.test(t)) return "help";
   return "unknown";
 }
 
@@ -55,7 +55,11 @@ export function handleMessage(store: BankStore, text: string): EngineResult {
     case "transactions": {
       const acc = (accountType ? byType(accountType) : byType("checking"))!;
       const txs = store.getTransactions(acc.id, 5);
-      const lines = txs.map((t) => `${t.date}: ${t.description}, ${fmt(t.amount)}`);
+      // Banking language: "$86.42 debit", never a spoken minus sign.
+      const lines = txs.map(
+        (t) =>
+          `${t.date}: ${t.description}, ${fmt(Math.abs(t.amount))} ${t.amount < 0 ? "debit" : "credit"}`
+      );
       return {
         intent,
         reply: `Here are the last ${txs.length} transactions on your ${acc.name}. ${lines.join(". ")}.`,
@@ -111,12 +115,28 @@ export function handleMessage(store: BankStore, text: string): EngineResult {
       };
     }
 
-    case "help":
+    case "help": {
+      const t = text.toLowerCase();
+      if (/\b(thanks?|thank you)\b/.test(t)) {
+        return {
+          intent,
+          reply: "You're welcome! Is there anything else you'd like to know about your accounts?",
+          data: null,
+        };
+      }
+      if (/\b(bye|goodbye|good night)\b/.test(t)) {
+        return {
+          intent,
+          reply: "Goodbye! I'm here whenever you need your banking.",
+          data: null,
+        };
+      }
       return {
         intent,
         reply: "Hi! I can check balances, list recent transactions, summarize spending, transfer between accounts, and tell you when your credit card payment is due. Try asking: what's my savings balance?",
         data: null,
       };
+    }
 
     default:
       return {

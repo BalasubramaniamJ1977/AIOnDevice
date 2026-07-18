@@ -38,7 +38,12 @@ export interface EngineResult {
 /** One SSE-shaped event. Identical whether it came from the embedded
  *  offline engine or the remote mock server. */
 export type StreamEvent =
-  | { event: "meta"; data: { intent: Intent } }
+  | {
+      event: "meta";
+      /** speakOnly: the reply is narration for the ears only — the UI shows
+       *  the structured card and the words are spoken, never displayed. */
+      data: { intent: Intent; speakOnly?: boolean };
+    }
   | { event: "token"; data: { text: string } }
   | { event: "data"; data: unknown }
   | { event: "done"; data: { reply: string } }
@@ -51,9 +56,12 @@ export interface ChatMessage {
   /** char index the TTS engine is currently speaking, for highlight */
   spokenUpTo?: number;
   status?: "streaming" | "done";
+  /** structured payload (from `data` stream events or MCP pushes),
+   *  rendered as a card under the bubble text */
+  data?: unknown;
 }
 
-/** Storage abstraction so the engine runs on expo-sqlite on device and
+/** Storage abstraction so the engine runs on op-sqlite on device and
  *  on a plain in-memory store in Jest. */
 export interface BankStore {
   getAccounts(): Account[];

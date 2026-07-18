@@ -1,0 +1,37 @@
+diff --git a/node_modules/react-native-audio-record/android/build.gradle b/node_modules/react-native-audio-record/android/build.gradle
+index de6cdf1..9c1419f 100644
+--- a/node_modules/react-native-audio-record/android/build.gradle
++++ b/node_modules/react-native-audio-record/android/build.gradle
+@@ -1,17 +1,16 @@
+ apply plugin: 'com.android.library'
+ 
+-def DEFAULT_COMPILE_SDK_VERSION = 27
+-def DEFAULT_BUILD_TOOLS_VERSION = "27.0.3"
+-def DEFAULT_MIN_SDK_VERSION     = 16
+-def DEFAULT_TARGET_SDK_VERSION  = 26
++def DEFAULT_COMPILE_SDK_VERSION = 34
++def DEFAULT_MIN_SDK_VERSION     = 21
++def DEFAULT_TARGET_SDK_VERSION  = 34
+ 
+ def safeExtGet(prop, fallback) {
+     rootProject.ext.has(prop) ? rootProject.ext.get(prop) : fallback
+ }
+ 
+ android {
++    namespace "com.goodatlas.audiorecord"
+     compileSdkVersion safeExtGet("compileSdkVersion", DEFAULT_COMPILE_SDK_VERSION)
+-    buildToolsVersion safeExtGet("buildToolsVersion", DEFAULT_BUILD_TOOLS_VERSION)
+ 
+     defaultConfig {
+         minSdkVersion safeExtGet('minSdkVersion', DEFAULT_MIN_SDK_VERSION)
+diff --git a/node_modules/react-native-audio-record/android/src/main/AndroidManifest.xml b/node_modules/react-native-audio-record/android/src/main/AndroidManifest.xml
+index 5a10b11..a07f2f6 100644
+--- a/node_modules/react-native-audio-record/android/src/main/AndroidManifest.xml
++++ b/node_modules/react-native-audio-record/android/src/main/AndroidManifest.xml
+@@ -1,5 +1,3 @@
+-
+-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+-          package="com.goodatlas.audiorecord">
++<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+ </manifest>
